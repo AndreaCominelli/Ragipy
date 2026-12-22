@@ -23,6 +23,6 @@
 /**/yarn-debug.log*
 /**/yarn-error.log*
 
-/backend/data/**
+/backend/data/
 
 */.env

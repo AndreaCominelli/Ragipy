@@ -11,6 +11,7 @@ from config import config
 from fastapi import HTTPException
 from fastembed import SparseTextEmbedding
 from constants import EMBED_OUTPUT_DIM
+import os
 
 JSON_DESTINATION: str = "data/json"
 
@@ -20,9 +21,9 @@ class VectorDBService:
     qdrant = None
     bm25 = None
     embeddedQueryCache: dict[str, list[float]] = None
-    inputDataDirPath: str = None
+    inputDataDirPath: Path = None
 
-    def __init__(self, inputDataDirPath: str):
+    def __init__(self, inputDataDirPath: Path):
         self.voyage = voyageai.Client(
             api_key=config.voyage_api_key.get_secret_value()
         )
@@ -33,6 +34,8 @@ class VectorDBService:
         self.bm25 = SparseTextEmbedding("Qdrant/bm25")
         self.embeddedQueryCache = dict()
         self.inputDataDirPath = inputDataDirPath
+        if not Path.exists(self.inputDataDirPath):
+            self.inputDataDirPath.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def instance(

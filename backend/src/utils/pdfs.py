@@ -147,7 +147,9 @@ def convertFileInDir(filePathPdf: Path, dirPathJson: str | Path) -> Path:
     """Converte un singolo PDF in JSON e restituisce il path del file creato."""
     filePathPdf = Path(filePathPdf)
     dirPathJson = Path(dirPathJson)
-    dirPathJson.mkdir(parents=True, exist_ok=True)
+
+    if not Path.exists(dirPathJson):
+        dirPathJson.mkdir(parents=True, exist_ok=True)
 
     fileJson = dirPathJson / filePathPdf.with_suffix(".json").name
     convertChunksToJson(fileJson, readPdf(filePathPdf))
