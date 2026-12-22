@@ -1,0 +1,16 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './index.css';
+import App from './App';
+import ErrorBoundary from './errors/ErrorBoundary';
+
+const container = document.getElementById('root');
+if (!container) throw new Error('Elemento #root non trovato');
+
+createRoot(container).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  </StrictMode>,
+);
