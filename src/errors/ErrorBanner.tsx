@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
 import { AppError, registerGlobalErrorListeners, subscribeToErrors } from './errorHandler';
 
-const AUTO_DISMISS_MS = 6000;
+const AUTO_DISMISS_MS = 5000;
+
+const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 const ErrorBanner = () => {
   const [errors, setErrors] = useState<AppError[]>([]);
+  const [show, setShow] = useState(false);
 
   const dismiss = (id: number) => {
     setErrors((current) => current.filter((error) => error.id !== id));
   };
 
   useEffect(() => {
-    const unsubscribe = subscribeToErrors((error) => {
+    const unsubscribe = subscribeToErrors(async (error) => {
       setErrors((current) => [...current, error]);
-      window.setTimeout(() => dismiss(error.id), AUTO_DISMISS_MS);
+      setShow(true);
+      await wait(AUTO_DISMISS_MS);
+      setShow(false);
+
+      await wait(1000);
+      dismiss(error.id);
     });
     const unregister = registerGlobalErrorListeners();
     return () => {
@@ -31,10 +39,10 @@ const ErrorBanner = () => {
         <div
           key={error.id}
           role="alert"
-          className="pointer-events-auto flex animate-slide-in-right items-start gap-3 border-l-4 border-light bg-error px-4 py-3 text-light shadow-[6px_6px_0_0_#000]"
+          className={`pointer-events-auto flex ${show ? 'animate-slide-in-right' : 'animate-slide-out-left'} items-start gap-3 border-l-4 border-black bg-error px-4 py-3 text-black shadow-[6px_6px_0_0_#000]`}
         >
           <div className="flex-1">
-            <p className="text-xs font-semibold uppercase tracking-widest">Errore</p>
+            <p className="text-sm font-semibold uppercase tracking-widest">Errore</p>
             <p className="mt-1 text-base leading-snug">{error.message}</p>
           </div>
           <button
