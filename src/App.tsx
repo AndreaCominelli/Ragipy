@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+// eslint-disable-next-line import/no-extraneous-dependencies
+import dayjs from 'dayjs';
 import { listFiles, sendQuery, uploadFile } from './api';
 import ModelResponse from './components/ModelResponse';
 import QueryForm from './components/QueryForm';
 import Sidebar from './components/Sidebar';
 import ErrorBanner from './errors/ErrorBanner';
+import type { Message } from './components/types';
 
 const App = () => {
   const [documents, setDocuments] = useState<string[]>([]);
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
   const [isAsking, setIsAsking] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
@@ -41,21 +43,35 @@ const App = () => {
     }
   };
 
-  const handleAsk = async (query: string) => {
-    setQuestion(query);
-    setAnswer('');
+  const handleAsk = async (query: Message) => {
+    setMessages((msgs) => [...msgs, query]);
     setIsAsking(true);
     try {
-      const { message } = await sendQuery(query);
-      setAnswer(message);
+      const { message } = await sendQuery(query.content);
+      setMessages((msgs) => [
+        ...msgs,
+        {
+          role: 'assistant',
+          content: message,
+          timestamp: dayjs().toISOString(),
+        },
+      ]);
     } catch {
-      setAnswer('Non è stato possibile ottenere una risposta.');
+      const errMsg = 'Non è stato possibile ottenere una risposta.';
+      setMessages((msgs) => [
+        ...msgs,
+        {
+          role: 'assistant',
+          content: errMsg,
+          timestamp: dayjs().toISOString(),
+        },
+      ]);
     } finally {
       setIsAsking(false);
     }
   };
 
-  const hasAsked = question !== '';
+  const hasAsked = messages.find((msg) => msg.role === 'user') !== undefined;
 
   return (
     <div className="flex h-full">
@@ -69,7 +85,7 @@ const App = () => {
       />
       <main className="main-glow relative min-w-0 flex-1 overflow-hidden">
         <div className="scrollbar-thin h-full overflow-y-auto">
-          {hasAsked && <ModelResponse question={question} answer={answer} isLoading={isAsking} />}
+          {hasAsked && <ModelResponse messages={messages} isLoading={isAsking} />}
         </div>
         {/* Sfumatura che separa la risposta dal form agganciato in basso */}
         <div

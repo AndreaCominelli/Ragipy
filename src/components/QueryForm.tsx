@@ -1,10 +1,13 @@
 import { FormEvent, KeyboardEvent, useState } from 'react';
+// eslint-disable-next-line import/no-extraneous-dependencies
+import dayjs from 'dayjs';
 import { ArrowIcon } from './icons';
+import type { Message } from './types';
 
 interface QueryFormProps {
   docked: boolean;
   disabled: boolean;
-  onSubmit: (query: string) => void;
+  onSubmit: (query: Message) => void;
 }
 
 const QueryForm = ({ docked, disabled, onSubmit }: QueryFormProps) => {
@@ -13,7 +16,11 @@ const QueryForm = ({ docked, disabled, onSubmit }: QueryFormProps) => {
   const submit = () => {
     const trimmed = query.trim();
     if (!trimmed || disabled) return;
-    onSubmit(trimmed);
+    onSubmit({
+      role: 'user',
+      content: trimmed,
+      timestamp: dayjs().toISOString(),
+    });
     setQuery('');
   };
 
@@ -44,7 +51,6 @@ const QueryForm = ({ docked, disabled, onSubmit }: QueryFormProps) => {
           docked ? 'max-h-0 opacity-0' : 'mb-10 max-h-40 opacity-100'
         }`}
       >
-        <p className="font-pixel text-xs uppercase tracking-[0.3em] text-primary/80">Knowledge base</p>
         <h2 className="mt-4 text-4xl font-medium tracking-tight text-light md:text-5xl">
           Cosa vuoi sapere dai tuoi documenti?
         </h2>
