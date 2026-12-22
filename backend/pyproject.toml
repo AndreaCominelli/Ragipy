@@ -1,0 +1,16 @@
+[project]
+name = "rag-fastapi"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "anthropic>=2.24.0",
+    "fastapi[standard]>=0.168.1",
+    "fastembed>=0.10.0",
+    "pydantic-settings>=2.16.4",
+    "pypdf>=7.4.2",
+    "qdrant-client>=1.21.0",
+    "voyageai>=0.6.1",
+]
+
+[tool.fastapi]
+entrypoint = "main:app" # the python module which contains the entry point
