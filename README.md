@@ -1,4 +1,4 @@
-# PDF Search
+# RagiPY - Your self-hostable PDF Search
 
 A downloadable, self-hostable Single Page Application (React + FastAPI) that lets you search for information inside your own uploaded PDFs.
 
