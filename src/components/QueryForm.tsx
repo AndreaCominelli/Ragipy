@@ -58,7 +58,7 @@ const QueryForm = ({ docked, disabled, onSubmit }: QueryFormProps) => {
 
       <form
         onSubmit={handleSubmit}
-        className="group flex items-end gap-2 border border-light/10 bg-[#2A2A2A] p-2 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] transition-colors focus-within:border-primary/70"
+        className="group flex items-end gap-2 border border-light/10 bg-[#2A2A2A] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] transition-colors focus-within:border-primary/70"
       >
         <textarea
           id="query"
@@ -68,7 +68,7 @@ const QueryForm = ({ docked, disabled, onSubmit }: QueryFormProps) => {
           onKeyDown={handleKeyDown}
           placeholder="Chiedi a RagiPy"
           rows={docked ? 1 : 2}
-          className="scrollbar-thin max-h-48 flex-1 resize-none bg-transparent px-4 py-3 text-lg text-light placeholder:text-light/40 focus:outline-none"
+          className={`${docked ? 'overflow-y-hidden' : 'overflow-auto'} scrollbar-thin ${docked ? 'max-h-12' : 'max-h-48'} flex-1 resize-none bg-transparent ${docked ? 'p-2' : 'p-4'} text-lg text-light placeholder:text-light/40 focus:outline-none`}
         />
         <button
           type="submit"
