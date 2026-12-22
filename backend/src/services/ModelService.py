@@ -50,7 +50,7 @@ class ModelService:
             self.messages.append(userMessage)
 
             response: Message = self.client.messages.create(
-                max_tokens=1024,
+                max_tokens=4096,
                 model=config.anthropic_model or 'claude-haiku-4-5',
                 messages=[ *self.messages ],
                 cache_control={ "type": 'ephemeral', "ttl": '1h' }
