@@ -28,6 +28,8 @@ If you host the application on a remote server, uploaded files are stored on tha
 
 ## Installation
 
+# Install directly on localhost
+
 From the repository root:
 
 ```bash
@@ -76,8 +78,6 @@ REACT_APP_API_HOST=localhost
 REACT_APP_API_PORT=8000
 ```
 
-## Running locally
-
 Start Qdrant first:
 
 ```bash
@@ -87,6 +87,7 @@ docker run -d -p 6333:6333 -v qdrant_storage:/qdrant/storage qdrant/qdrant
 Then start the application:
 
 ```bash
+cd ragipy
 bash dev.sh
 ```
 
@@ -95,6 +96,49 @@ bash dev.sh
 - API docs: http://localhost:8000/docs
 
 Press `Ctrl+C` to stop everything.
+
+# Install on Docker
+
+### WARNING:
+make sure you have Docker installed and running on your host.
+
+## Configuration
+
+Create the .env file in the backend directory and populate it with the
+environment variables listed below.
+
+### `backend/.env`
+
+```dotenv
+# Claude model used to generate answers
+ANTHROPIC_MODEL=claude-haiku-5-5
+# Secret key for the Anthropic API
+ANTHROPIC_API_KEY=your-anthropic-key
+
+# Secret key for the Voyage AI API
+VOYAGE_API_KEY=your-voyage-key
+# Embedding model: turns text into vectors for semantic search
+VOYAGE_MODEL=voyage-3.5
+# Reranking model: reorders search results by relevance
+RERANK_MODEL=rerank-2.5
+
+# Host of the Qdrant vector database
+QDRANT_HOST=localhost
+# Port of the Qdrant HTTP API
+QDRANT_PORT=6333
+
+# Qdrant collection where document vectors are stored
+COLLECTION_NAME=rag-papers-py
+```
+
+## Build images and run containers
+
+Builded images are shipped with the repository. Run the `docker-compose.yml` file in a terminal
+```bash
+cd ragipy
+docker compose -f docker-compose.yml up
+```
+Finally, navigate to `http://localhost:3000` to start querying the application.
 
 ## Local models
 
