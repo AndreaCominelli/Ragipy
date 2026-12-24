@@ -1,0 +1,35 @@
+services:
+  ragipy-fe:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - 3000:3000
+    environment:
+      - REACT_APP_API_HOST=localhost
+      - REACT_APP_API_PORT=8000
+    depends_on:
+      - ragipy-be
+  ragipy-be:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - 8000:8000
+    env_file:
+      - backend/.env
+    environment:
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+    depends_on:
+      - qdrant
+  qdrant:
+    image: qdrant/qdrant
+    volumes:
+      - qdrant-storage:/qdrant/storage:z
+    ports:
+      - 6333:6333
+      - 6334:6334
+
+volumes:
+  qdrant-storage:
