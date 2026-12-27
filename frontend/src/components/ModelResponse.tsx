@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import useTypewriter from '../hooks/useTypewriter';
-import type { Message } from './types';
+import type { Message, Source } from './types';
 
 interface ModelResponseProps {
   messages: Message[];
@@ -16,7 +16,15 @@ interface IAssistantMessage {
   isTyping: boolean;
   content: string | undefined;
   rendered: ReactNode[] | undefined;
+  sources?: Source[];
 }
+
+const convertSrcToStr = (src: Source) => `${src.file} - page ${src.page}`;
+
+const mergeSources = (sources: Source[]) => {
+  const keys = sources.map((source) => convertSrcToStr(source));
+  return Array.from(new Set(keys));
+};
 
 const Cursor = () => (
   <span className="ml-0.5 inline-block h-5 w-2.5 translate-y-1 animate-blink bg-primary" aria-hidden="true" />
@@ -31,7 +39,7 @@ const UserMessage = ({ content }: IUserMessage) => (
 );
 
 const AssistantMessage = ({
-  isTyping, rendered, content,
+  isTyping, rendered, content, sources,
 }: IAssistantMessage) => {
   if (content && rendered) return <div />;
   return (
@@ -39,14 +47,27 @@ const AssistantMessage = ({
       <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-primary font-pixel text-sm font-bold text-secondary">
         R
       </div>
-      <div
-        data-testid="model-output"
-        className={`min-w-0 flex-1 space-y-4 pt-1 text-lg leading-relaxed text-light/90 ${
-          isTyping ? '[&>p:nth-last-child(2)]:inline' : ''
-        }`}
-      >
-        {rendered || content}
-        {isTyping && <Cursor />}
+      <div>
+        <ul className="flex gap-2 overflow-x-scroll mb-4">
+          {sources && mergeSources(sources).map((source, i) => (
+            <li
+              // eslint-disable-next-line react/no-array-index-key
+              key={i}
+              className="items-center rounded-full border border-light/10 bg-[#2A2A2A] px-3 py-1 text-sm font-medium text-light/90"
+            >
+              {source}
+            </li>
+          ))}
+        </ul>
+        <div
+          data-testid="model-output"
+          className={`min-w-0 flex-1 space-y-4 pt-1 text-lg leading-relaxed text-light/90 ${
+            isTyping ? '[&>p:nth-last-child(2)]:inline' : ''
+          }`}
+        >
+          {rendered || content}
+          {isTyping && <Cursor />}
+        </div>
       </div>
     </div>
   );
@@ -82,6 +103,7 @@ const ModelResponse = ({ messages, isLoading }: ModelResponseProps) => {
                 isTyping={isTyping}
                 rendered={rendered}
                 content={undefined}
+                sources={msg.sources}
               />
             ) : (
               <AssistantMessage
@@ -89,6 +111,7 @@ const ModelResponse = ({ messages, isLoading }: ModelResponseProps) => {
                 isTyping={false}
                 rendered={undefined}
                 content={msg.content}
+                sources={msg.sources}
               />
             );
             return msg.role === 'user' ? <UserMessage key={msg.timestamp} content={msg.content} /> : assistantMessage;

@@ -47,13 +47,14 @@ const App = () => {
     setMessages((msgs) => [...msgs, query]);
     setIsAsking(true);
     try {
-      const { message } = await sendQuery(query.content);
+      const { message, sources } = await sendQuery(query.content);
       setMessages((msgs) => [
         ...msgs,
         {
           role: 'assistant',
           content: message,
           timestamp: dayjs().toISOString(),
+          sources,
         },
       ]);
     } catch {

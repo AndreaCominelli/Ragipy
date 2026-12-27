@@ -1,6 +1,6 @@
 from pathlib import Path
 from fastapi import UploadFile
-from constants import NAMESPACE_FILE_NAME
+from constants import NAMESPACE_FILE_NAME, UUID_STR_SIZE
 import uuid
 import shutil
 from src.utils.pdfs import convertFileInDir
@@ -9,7 +9,6 @@ from fastapi import HTTPException
 from typing import Final
 
 UPLOAD_DIR: Final = "data/papers"
-UUID_STR_SIZE: Final = 36
 
 class ServerService:
     serverService: ServerService = None

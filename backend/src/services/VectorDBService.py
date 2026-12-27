@@ -11,7 +11,7 @@ from config import config
 from fastapi import HTTPException
 from fastembed import SparseTextEmbedding
 from constants import EMBED_OUTPUT_DIM
-import os
+from constants import UUID_STR_SIZE
 
 JSON_DESTINATION: str = "data/json"
 
@@ -163,11 +163,15 @@ class VectorDBService:
         response: RerankingObject = self.voyage.rerank(
             query,
             documents=[
-                chunk.text
+                json.dumps({
+                    "text": chunk.text,
+                    "source": chunk.docId[UUID_STR_SIZE + 1:],
+                    "page": chunk.page,
+                })
                 for chunk in chunks
             ],
             model=config.rerank_model or "rerank-2.5",
-            top_k=k
+            top_k=k,
         )
 
         return response

@@ -1,5 +1,6 @@
 import apiClient from './client';
 import { handleError } from '../errors/errorHandler';
+import type { Source } from '../components/types';
 
 export interface QueryRequest {
   query: string;
@@ -7,6 +8,7 @@ export interface QueryRequest {
 
 export interface QueryResponse {
   message: string;
+  sources: Source[];
 }
 
 export interface UploadResponse {

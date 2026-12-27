@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-import json
 
 @dataclass
 class Chunk:
@@ -13,3 +12,8 @@ class Chunk:
 class ChunkScore:
     payload: Chunk
     score: float
+
+@dataclass
+class ModelSource:
+    file: str
+    page: int

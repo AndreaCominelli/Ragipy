@@ -1,8 +1,10 @@
 import asyncio
 from fastapi import FastAPI, UploadFile, Depends, HTTPException, BackgroundTasks
 from contextlib import asynccontextmanager
-from schemas.output import ModelOutput
+
+from schemas.output import ModelResponse
 from schemas.input import ModelQuery
+
 from src.initClients import initClaude, initVectorDB, initServerService
 from src.services.VectorDBService import VectorDBService
 from src.services.ModelService import ModelService
@@ -34,14 +36,13 @@ async def query(
     body: ModelQuery,
     db: VectorDBService = Depends(initVectorDB),
     claude: ModelService = Depends(initClaude)
-) -> ModelOutput:
+) -> ModelResponse:
     q = body.query
 
     docs = db.search(q)
-    resp = claude.query(q, docs=docs.results)
-    output = ModelOutput(resp)
+    resp: ModelResponse = claude.query(q, docs=docs.results)
 
-    return output
+    return resp
 
 @app.post("/upload")
 async def upload(

@@ -6,9 +6,14 @@ from config import config
 from anthropic import Anthropic
 from anthropic.types import MessageParam, Message
 
+import json
+
+from schemas.types import ModelSource
+from schemas.output import ModelResponse
+
 class ModelService:
     client = None
-    messages: list[MessageParam] | None = None
+    messages: list[MessageParam] | None = None 
 
     def __init__(self):
         self.messages = []
@@ -17,12 +22,20 @@ class ModelService:
             api_key=config.anthropic_api_key.get_secret_value()  # qualsiasi stringa va bene
         )
 
-    def query(self, query: str, docs: list[RerankingResult]) -> str:
+    def query(self, query: str, docs: list[RerankingResult]) -> ModelResponse:
         if query is not None and docs is not None:
             topDocuments = '\n'.join([
-                doc.document
+                json.loads(doc.document)["text"]
                 for doc in docs
             ])
+
+            sources: list[ModelSource] = [
+                ModelSource(
+                    json.loads(doc.document)["source"],
+                    json.loads(doc.document)["page"]
+                )
+                for doc in docs
+            ]
 
             prompt = f"""\
                 You have been tasked with helping us to answer the following query:
@@ -74,7 +87,8 @@ class ModelService:
                 "content": responseContent
             } 
             self.messages.append(modelMessage)
-            return resp
+
+            return ModelResponse(resp, sources)
 
         else:
             raise HTTPException(status_code=404, detail="Query or documents are not specified")
