@@ -24,5 +24,6 @@
 /**/yarn-error.log*
 
 /backend/data/
+/backend/__pycache__/
 
 */.env
