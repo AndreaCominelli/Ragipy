@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from enum import Enum
 
 @dataclass
 class Chunk:
@@ -17,3 +18,7 @@ class ChunkScore:
 class ModelSource:
     file: str
     page: int
+
+class ModelStatus(Enum):
+    SEARCHING_WEB = 1
+    READING_DOCS = 2

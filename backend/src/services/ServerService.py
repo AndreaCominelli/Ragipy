@@ -1,12 +1,24 @@
+from collections.abc import AsyncIterable
+
 from pathlib import Path
 from fastapi import UploadFile
 from constants import NAMESPACE_FILE_NAME, UUID_STR_SIZE
+
 import uuid
 import shutil
+import json
+
 from src.utils.pdfs import convertFileInDir
 from src.services.VectorDBService import VectorDBService
+from src.services.ModelService import ModelService
+
 from fastapi import HTTPException
+from fastapi.sse import ServerSentEvent
+
 from typing import Final
+
+from schemas.output import ModelResponse
+from schemas.types import ModelSource
 
 UPLOAD_DIR: Final = "data/papers"
 
@@ -46,7 +58,7 @@ class ServerService:
             raise HTTPException(status_code=400, detail="file or db are not set")
 
     # no pagination for now
-    async def listFiles(self) -> list[str]:
+    def listFiles(self) -> list[str]:
         contents = Path.iterdir(self.uploadDir)
         res: list[str] = []
 
@@ -56,3 +68,49 @@ class ServerService:
                 res.append(fileName)
 
         return res
+
+    async def query(self, query: str, db: VectorDBService, model: ModelService) -> AsyncIterable[ServerSentEvent]:
+        if query is not None and db is not None and model is not None:
+            docs = db.search(query)
+            mostRelevantScores = [result.relevance_score for result in docs.results]
+            mostRelevantScores.sort(reverse=True)
+        
+            highestScore = mostRelevantScores[0]
+
+            # fare esperimenti sulla threshold
+        
+            if highestScore >= 0.7:
+                topDocuments = '\n'.join([
+                    json.loads(doc.document)["text"]
+                    for doc in docs.results
+                ])
+                
+                sources: list[ModelSource] = [
+                    ModelSource(
+                        json.loads(doc.document)["source"],
+                        json.loads(doc.document)["page"]
+                    )
+                    for doc in docs.results
+                ]
+                
+                prompt = f"""\
+                    You have been tasked with helping us to answer the following query:
+                    <query>
+                    {query}
+                    </query>
+                    You have access to the following documents which are meant to provide context as you answer the query:
+                    <documents>
+                    {topDocuments}
+                    </documents>
+                    Please remain faithful to the underlying context, never deviate from it. If you do not know the answer, please just tell us.
+                    Answer the question now, and avoid providing preamble such as 'Here is the answer', etc. \
+                    You must not mentioned the document in the output. Just use it to build a good response. \
+                    """
+        
+                async for event in model.query(prompt, sources):
+                    yield event
+            else:
+                async for event in model.query(query, []):
+                    yield event
+        else:
+            raise HTTPException(status_code=400, detail="Query, db or model not initialized")

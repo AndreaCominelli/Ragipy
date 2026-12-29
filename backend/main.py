@@ -1,15 +1,23 @@
 import asyncio
+
+from collections.abc import AsyncIterable
+
 from fastapi import FastAPI, UploadFile, Depends, HTTPException, BackgroundTasks
+from fastapi.sse import ServerSentEvent, EventSourceResponse
+
 from contextlib import asynccontextmanager
 
 from schemas.output import ModelResponse
 from schemas.input import ModelQuery
+from schemas.types import ModelSource
 
 from src.initClients import initClaude, initVectorDB, initServerService
 from src.services.VectorDBService import VectorDBService
 from src.services.ModelService import ModelService
 from src.services.ServerService import ServerService
 from fastapi.middleware.cors import CORSMiddleware
+
+import json
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -31,18 +39,17 @@ app.add_middleware(
 )
 
 
-@app.post("/query")
+@app.post("/query", response_class=EventSourceResponse)
 async def query(
     body: ModelQuery,
     db: VectorDBService = Depends(initVectorDB),
-    claude: ModelService = Depends(initClaude)
-) -> ModelResponse:
+    model: ModelService = Depends(initClaude),
+    service: ServerService = Depends(initServerService)
+) -> AsyncIterable[ServerSentEvent]:
     q = body.query
 
-    docs = db.search(q)
-    resp: ModelResponse = claude.query(q, docs=docs.results)
-
-    return resp
+    async for event in service.query(q, db, model):
+        yield event
 
 @app.post("/upload")
 async def upload(
@@ -62,6 +69,6 @@ async def upload(
 async def list(
     service: ServerService = Depends(initServerService)
 ):
-    fileNames: list[str] = await service.listFiles()
+    fileNames: list[str] = service.listFiles()
 
     return {"fileNames": fileNames}
