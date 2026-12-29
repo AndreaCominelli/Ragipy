@@ -6,11 +6,14 @@ WORKDIR /app/data/json
 # to set up the current working directory as app
 WORKDIR /app
 
+COPY pyproject.toml uv.lock ./
+RUN ["uv", "sync", "--locked", "--no-dev", "--no-install-project", "--no-cache"]
+
 COPY . ./
 
 ENV UV_PIP_SYSTEM_PYTHON=1
 
-RUN ["uv", "sync"]
+RUN ["uv", "sync", "--locked", "--no-dev", "--no-cache"]
 
 EXPOSE 8000
 
