@@ -2,11 +2,15 @@ import json
 import unicodedata
 from dataclasses import asdict
 from pathlib import Path
-from pypdf import PdfReader
+from pypdf import PdfReader, PageObject
 from schemas.types import Chunk
 import re
 
-from constants import CHUNK_DIM, MIN_CHUNK_WORDS, OVERLAP
+from constants import CHUNK_DIM, MIN_CHUNK_WORDS, OVERLAP, IMAGES_DIR
+
+import pymupdf
+
+from typing import Final
 
 # le tue funzioni già portate in Python:
 # splitSentences, retrieveChunks, CHUNK_DIM, OVERLAP
@@ -54,11 +58,29 @@ def splitLongSentence(sentence: str, maxWords: int) -> list[str]:
         for i in range(0, len(words), maxWords)
     ]
 
+def extractFigures(filePath: Path, outDir: Path) -> dict[int, list[Path]]:
+    outDir.mkdir(parents=True, exist_ok=True)
+    figures: dict[int, list[Path]] = {}
+
+    with pymupdf.open(filePath) as doc:
+        for pageNumber, page in enumerate(doc, start=1):
+            for i, rect in enumerate(page.cluster_drawings()):
+                if rect.width < 80 or rect.height < 80:
+                    continue
+                # margine per non tagliare le etichette sul bordo
+                clip = (rect + (-10, -10, 10, 10)) & page.rect
+                path = outDir / f"img-p{pageNumber}-{i}.png"
+                page.get_pixmap(clip=clip, dpi=150).save(path)
+                figures.setdefault(pageNumber, []).append(path)
+
+    return figures
+
 def retrieveChunks(
     text: str,
     maxWords: int,
     page: int,
     filePath: Path,
+    pageImages: dict[int, list[Path]],
     context: str | None = None,
     overlap: float = 0.1,
 ) -> list[Chunk]:
@@ -105,7 +127,13 @@ def retrieveChunks(
         else:
             merged.append(c)
 
-    return [
+    links = [f"[[img:{path.name}]]" for path in pageImages.get(page, [])]
+
+    # pagina con figure ma senza testo: serve comunque un chunk
+    if links and not merged:
+        merged.append([])
+
+    result = [
         Chunk(
             text=" ".join(c),
             page=page,
@@ -115,6 +143,11 @@ def retrieveChunks(
         )
         for index, c in enumerate(merged)
     ]
+
+    if links:
+        result[-1].text = " ".join([result[-1].text, *links]).strip()
+
+    return result
 
 def readPdf(filePath: Path) -> list[list[Chunk]]:
     reader = PdfReader(filePath)
@@ -127,11 +160,13 @@ def readPdf(filePath: Path) -> list[list[Chunk]]:
     if not pages:
         return []
 
+    outDir = Path(IMAGES_DIR).absolute()
+    pageImages: dict[int, list[Path]] = extractFigures(filePath, outDir)
     sentences = splitSentences(pages[0])
     context = sentences[0] if sentences else ""  # prima frase della prima pagina
 
     return [
-        retrieveChunks(text, CHUNK_DIM, pageNumber, filePath, context, OVERLAP)
+        retrieveChunks(text, CHUNK_DIM, pageNumber, filePath, pageImages, context, OVERLAP)
         for pageNumber, text in enumerate(pages, start=1)
     ]
 

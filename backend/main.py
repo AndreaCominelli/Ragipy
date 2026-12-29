@@ -7,9 +7,7 @@ from fastapi.sse import ServerSentEvent, EventSourceResponse
 
 from contextlib import asynccontextmanager
 
-from schemas.output import ModelResponse
 from schemas.input import ModelQuery
-from schemas.types import ModelSource
 
 from src.initClients import initClaude, initVectorDB, initServerService
 from src.services.VectorDBService import VectorDBService
@@ -17,7 +15,6 @@ from src.services.ModelService import ModelService
 from src.services.ServerService import ServerService
 from fastapi.middleware.cors import CORSMiddleware
 
-import json
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -64,11 +61,3 @@ async def upload(
     backgroundtasks.add_task(service.upload, file, db)
     
     return {"fileName": file.filename}
-
-@app.get("/list")
-async def list(
-    service: ServerService = Depends(initServerService)
-):
-    fileNames: list[str] = service.listFiles()
-
-    return {"fileNames": fileNames}

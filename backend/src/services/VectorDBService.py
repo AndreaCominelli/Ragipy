@@ -4,16 +4,29 @@ from src.utils import common
 from .QDrantService import QDrantService
 from pathlib import Path
 import json
+
 from voyageai.object.embeddings import EmbeddingsObject
 from voyageai.object.reranking import RerankingObject
+
 from qdrant_client.conversions.common_types import Points, SparseVector
 from config import config
 from fastapi import HTTPException
 from fastembed import SparseTextEmbedding
-from constants import EMBED_OUTPUT_DIM
-from constants import UUID_STR_SIZE
+
+from constants import EMBED_OUTPUT_DIM, UUID_STR_SIZE, IMAGES_DIR, IMG_REGEX
+from PIL import Image
+from PIL.ImageFile import ImageFile
 
 JSON_DESTINATION: str = "data/json"
+
+def dense_input(text) -> list[ImageFile | str]:
+    imageDir = Path(IMAGES_DIR).absolute()
+    parts = IMG_REGEX.split(text)  # [testo, id, testo, id, testo]
+    return [
+        Image.open(imageDir / p) if i % 2 else p
+        for i, p in enumerate(parts)
+        if i % 2 or p.strip()
+    ]
 
 class VectorDBService:
     vectorDb = None
@@ -77,6 +90,11 @@ class VectorDBService:
 
             # il testo dei chunk che devono essere caricati e che mancano
             # vengono usati per generare gli embeddings e i vettori sparsi (bm25)
+            chunksImageText: list[list[ImageFile | str]] = [
+                dense_input(chunk.context + '\n\n' + chunk.text)
+                for chunk in chunks
+            ]
+
             chunksText: list[str] = [
                 chunk.context + '\n\n' + chunk.text
                 for chunk in chunks
@@ -84,9 +102,9 @@ class VectorDBService:
 
             sparse = list(self.bm25.embed(chunksText))    
             
-            embeddings: EmbeddingsObject = self.voyage.embed(
-                texts=chunksText,
-                model=config.voyage_model or "voyage-3.5",
+            embeddings: EmbeddingsObject = self.voyage.multimodal_embed(
+                inputs=chunksImageText,
+                model=config.voyage_multimodal_model or "voyage-multimodal-3.5",
                 input_type="document",
                 output_dimension=EMBED_OUTPUT_DIM,
                 output_dtype="float"

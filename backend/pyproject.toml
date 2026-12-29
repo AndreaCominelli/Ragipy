@@ -7,8 +7,10 @@ dependencies = [
     "fastapi[standard]>=0.168.1",
     "fastembed>=0.10.0",
     "pydantic-settings>=2.16.4",
+    "pymupdf>=2.3",
     "pypdf>=7.4.2",
     "qdrant-client>=1.21.0",
+    "textract>=2.1.0",
     "voyageai>=0.6.1",
 ]
 

@@ -2,7 +2,7 @@ from collections.abc import AsyncIterable
 
 from pathlib import Path
 from fastapi import UploadFile
-from constants import NAMESPACE_FILE_NAME, UUID_STR_SIZE
+from constants import NAMESPACE_FILE_NAME, UUID_STR_SIZE, IMAGES_DIR, IMG_REGEX
 
 import uuid
 import shutil
@@ -17,7 +17,6 @@ from fastapi.sse import ServerSentEvent
 
 from typing import Final
 
-from schemas.output import ModelResponse
 from schemas.types import ModelSource
 
 UPLOAD_DIR: Final = "data/papers"
@@ -84,6 +83,12 @@ class ServerService:
                     json.loads(doc.document)["text"]
                     for doc in docs.results
                 ])
+
+                images: list[Path] = [
+                    Path(IMAGES_DIR).absolute() / name
+                    for doc in docs.results
+                    for name in IMG_REGEX.findall(json.loads(doc.document)["text"])
+                ]
                 
                 sources: list[ModelSource] = [
                     ModelSource(
@@ -107,10 +112,10 @@ class ServerService:
                     You must not mentioned the document in the output. Just use it to build a good response. \
                     """
         
-                async for event in model.query(prompt, sources):
+                async for event in model.query(prompt, sources, images):
                     yield event
             else:
-                async for event in model.query(query, []):
+                async for event in model.query(query, [], []):
                     yield event
         else:
             raise HTTPException(status_code=400, detail="Query, db or model not initialized")

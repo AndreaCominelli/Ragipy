@@ -15,6 +15,10 @@ from dataclasses import asdict
 
 import json
 
+import base64
+
+from pathlib import Path
+
 def sendModelStatus(status: ModelStatus) -> ServerSentEvent:
     return ServerSentEvent(data={"message": status.value}, event="status")
 
@@ -30,15 +34,30 @@ class ModelService:
             api_key=config.anthropic_api_key.get_secret_value()  # qualsiasi stringa va bene
         )
 
-    async def query(self, prompt: str, sources: list[ModelSource]) -> AsyncIterable[ServerSentEvent]:
+    async def query(self, prompt: str, sources: list[ModelSource], images: list[Path]) -> AsyncIterable[ServerSentEvent]:
         if prompt is not None:
+
+            userImageContent = [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/png",
+                        "data": base64.standard_b64encode(image.read_bytes()).decode("utf-8")
+                    }
+                }
+                for image in images
+            ]
+            
+
             userMessage: MessageParam = {
                 "role": 'user',
                 "content": [
                     {
                         "type": "text",
                         "text": prompt
-                    }
+                    },
+                    *userImageContent
                 ]
             }
             self.messages.append(userMessage)
